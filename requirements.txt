@@ -1,0 +1,22 @@
+# Core control & telemetry
+numpy>=1.21
+pandas>=1.3
+
+# MQTT client
+paho-mqtt>=1.6
+
+# ONNX inference (no CUDA driver needed for CPU; install onnxruntime-gpu for GPU)
+onnxruntime>=1.12          # CPU-only
+# onnxruntime-gpu>=1.12    # uncomment for CUDA-accelerated inference on Jetson
+
+# Plotting (figure generation scripts)
+matplotlib>=3.5
+
+# Optional: OpenCV for YOLOv4-tiny validation (sudo apt install python3-opencv)
+# opencv-python>=4.4
+
+# Optional: TensorFlow for Keras model loading in jetson_pid_dfs.py
+# tensorflow>=2.8
+
+# Optional: GUI (jetson_pid_dfs.py with Tkinter — usually pre-installed)
+# tkinter is part of the Python standard library on Ubuntu/Jetson

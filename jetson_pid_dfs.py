@@ -51,19 +51,16 @@ from matplotlib.figure import Figure
 from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
 
 # ===================== CONFIG =====================
-LOG_PATH = "./pid_dfs_log_full.csv"  # Usar ruta relativa en directorio actual
+# All parameters are loaded from config.py — edit that file instead of this one.
+import config as _cfg
 
-# Modelo y scaler
-MODEL_PATH = "Model_saved/model_mlp_04"   # ajusta
-SCALER_JSON = "scaler_params.json"
-
-# MQTT
-MQTT_BROKER = "192.168.0.19"
-MQTT_PORT = 1883
-MQTT_TOPIC = "planta/sensores/valvula"
-
-# Ventana temporal de inferencia
-SEQ_LEN = 10
+LOG_PATH    = "./pid_dfs_log_full.csv"
+MODEL_PATH  = _cfg.MODEL_PATHS.get(_cfg.MODEL_NAME, _cfg.MODEL_PATHS["gru"])
+SCALER_JSON = _cfg.SCALER_JSON
+MQTT_BROKER = _cfg.MQTT_BROKER
+MQTT_PORT   = _cfg.MQTT_PORT
+MQTT_TOPIC  = _cfg.MQTT_TOPIC_IN
+SEQ_LEN     = _cfg.SEQ_LEN
 
 # Sampling
 Ts = 0.02  # loop control
@@ -78,24 +75,24 @@ CARBON_INTENSITY = 0.184 / 3.6e6
 # Split heurístico si solo aparece SYS5V
 SPLIT_GPU, SPLIT_CPU, SPLIT_EMC = 0.5, 0.3, 0.2
 
-# Rutas sysfs (AGX Xavier típicas)
-GPU_DEVFREQ = "/sys/devices/platform/17000000.gv11b/devfreq/17000000.gv11b"
-CPU_DEVFREQ = "/sys/devices/system/cpu/cpu0/cpufreq"
-EMC_BPMP_DIR = "/sys/kernel/debug/bpmp/debug/clk/emc"
-EMC_RATE = os.path.join(EMC_BPMP_DIR, "rate")
+# Rutas sysfs — from config.py
+GPU_DEVFREQ  = _cfg.GPU_DEVFREQ
+CPU_DEVFREQ  = _cfg.CPU_DEVFREQ
+EMC_BPMP_DIR = _cfg.EMC_BPMP
+EMC_RATE     = os.path.join(EMC_BPMP_DIR, "rate")
 
-# Límites por defecto (autodetect puede ajustarlos)
-GPU_MIN_ALLOWED = 114_750_000
-GPU_MAX_ALLOWED = 1_100_000_000
-CPU_MIN_ALLOWED_KHZ = 345_600
-CPU_MAX_ALLOWED_KHZ = 2_188_800
-EMC_MIN_ALLOWED = 204_000_000
-EMC_MAX_ALLOWED = 2_133_000_000
+# Frequency limits — from config.py
+GPU_MIN_ALLOWED     = _cfg.GPU_MIN_HZ
+GPU_MAX_ALLOWED     = _cfg.GPU_MAX_HZ
+CPU_MIN_ALLOWED_KHZ = _cfg.CPU_MIN_KHZ
+CPU_MAX_ALLOWED_KHZ = _cfg.CPU_MAX_KHZ
+EMC_MIN_ALLOWED     = _cfg.EMC_MIN_HZ
+EMC_MAX_ALLOWED     = _cfg.EMC_MAX_HZ
 
-# Ganancias W->Hz: escalan el incremento PID (Watts) a pasos de frecuencia (Hz)
-GAIN_GPU = 1e8
-GAIN_CPU = 8e7
-GAIN_EMC = 3e7
+# PID gains — from config.py (Kp, Ki, Kd, scale_Hz_per_W)
+GAIN_GPU = _cfg.PID_GAINS["gpu"][3]
+GAIN_CPU = _cfg.PID_GAINS["cpu"][3]
+GAIN_EMC = _cfg.PID_GAINS["emc"][3]
 
 # Anti-windup: saturación dura en [domain_MIN, domain_MAX].
 # Previene acumulación integral cuando MV está saturada (rate-limiter implícito).
