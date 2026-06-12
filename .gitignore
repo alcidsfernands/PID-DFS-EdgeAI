@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+*.pyo
+YOLO/yolov4-tiny.weights
+.vscode/
+.claude/
+*.log

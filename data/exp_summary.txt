@@ -1,0 +1,29 @@
+============================================================
+RESUMEN EXPERIMENTOS — IEEE-ESL Revision
+============================================================
+
+── BASELINE (240 muestras × 0.5s = 120s) ──
+  P_GPU_W        : mean=13.956  std=0.083  min=13.703  max=14.165
+  P_CPU_W        : mean=3.223  std=0.169  min=3.045  max=4.109
+  P_total_W      : mean=20.386  std=0.192  min=20.105  max=21.313
+  lat_last_ms    : mean=10.795  std=0.688  min=10.018  max=12.654
+  lat_p90_ms     : mean=11.528  std=0.470  min=10.252  max=11.898
+
+── PID-DFS (240 muestras × 0.5s = 120s) ──
+  P_GPU_W        : mean=2.379  std=1.147  min=1.843  max=13.866
+  P_CPU_W        : mean=2.447  std=0.166  min=2.302  max=3.063
+  P_total_W      : mean=7.608  std=1.361  min=6.757  max=20.112
+  lat_last_ms    : mean=41.507  std=11.377  min=10.434  max=55.479
+  lat_p90_ms     : mean=45.461  std=11.495  min=11.838  max=54.934
+
+  OVERHEAD (Issue #3 — Reviewer 2):
+  t_pid_compute  : mean=106.8 µs  std=44.6  max=443.4
+  t_sysfs_write  : mean=16605.6 µs  std=24005.1  max=118469.6
+  Total overhead loop: 16712.3 µs  (3.3425% de Ts=0.5s)
+
+── COMPARACIÓN BASELINE vs PID-DFS ──
+  P_GPU_W        : baseline=13.956  pid=2.379  mejora=+83.0%
+  P_total_W      : baseline=20.386  pid=7.608  mejora=+62.7%
+  lat_p90_ms     : baseline=11.528  pid=45.461  mejora=-294.4%
+
+============================================================
