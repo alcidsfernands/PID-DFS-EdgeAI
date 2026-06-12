@@ -46,6 +46,18 @@ C_BAND = "#9467bd"   # violeta (igual que latencia)
 # ── Carga y preprocesado ────────────────────────────────────────────
 print(f"Leyendo {CSV_FILE} ...")
 df = pd.read_csv(CSV_FILE)
+
+# Normalizar nombres de columnas (soporta formato viejo y nuevo)
+rename = {"t_s": "t", "P_GPU_W": "PV_GPU_W", "P_CPU_W": "PV_CPU_W",
+          "P_SOC_W": "PV_EMC_W", "P_total_W": "PV_total_W"}
+df = df.rename(columns={k: v for k, v in rename.items() if k in df.columns})
+
+# Columnas opcionales: rellenar con zeros si no existen
+for col in ["PV_EMC_W", "MV_CPU_Hz", "MV_EMC_Hz", "cur_EMC_Hz",
+            "SP_GPU_manual", "SP_CPU", "SP_EMC"]:
+    if col not in df.columns:
+        df[col] = 0.0
+
 print(f"  {len(df)} filas, t=[{df['t'].min():.1f}, {df['t'].max():.1f}] s")
 
 # Filtrar filas con datos válidos

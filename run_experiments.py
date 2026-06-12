@@ -33,10 +33,14 @@ CPU_DEVFREQ  = "/sys/devices/system/cpu/cpu0/cpufreq"
 
 GPU_MIN = 114_750_000;  GPU_MAX = 1_377_000_000
 CPU_MIN_KHZ = 115_200;  CPU_MAX_KHZ = 2_265_600
+EMC_MIN = 204_000_000;  EMC_MAX = 2_133_000_000
 EMC_BPMP = "/sys/kernel/debug/bpmp/debug/clk/emc"
 
-# Ganancias PID (mismos del paper: Kp=0.6, Ki=0.2, Kd=0.0)
-KP, KI, KD = 0.6, 0.2, 0.0
+# Ganancias PID — tuneadas por dominio (Ts=0.5s)
+# GPU: dominio dominante, Kp alto para tracking rápido; Kd amortigua overshoot
+KP_GPU, KI_GPU, KD_GPU = 1.2, 0.10, 0.05
+# EMC: autoridad directa limitada (acoplada a GPU/CPU); gains conservadores
+KP_EMC, KI_EMC, KD_EMC = 0.3, 0.05, 0.02
 GAIN_GPU = 1e8
 GAIN_EMC = 3e7
 
@@ -207,7 +211,9 @@ def run_experiment(name, outfile, use_pid, duration_s=EXP_DURATION_S):
 
     rows = []
     u_gpu = float(GPU_MAX)
+    u_emc = float(EMC_MAX)
     e1g = e2g = 0.0
+    e1e = e2e = 0.0
     t_start = time.time()
     t_warmup_end = t_start + WARMUP_S
 
@@ -229,6 +235,7 @@ def run_experiment(name, outfile, use_pid, duration_s=EXP_DURATION_S):
             pv_soc = state.pv_soc
             lat_last = state.lat_ms
             lats = list(state.lat_deque)
+        pv_emc = pv_soc
 
         lat_p50    = float(np.percentile(lats, 50))  if len(lats) >= 5 else None
         lat_p90    = float(np.percentile(lats, 90))  if len(lats) >= 5 else None
@@ -247,17 +254,26 @@ def run_experiment(name, outfile, use_pid, duration_s=EXP_DURATION_S):
             # GPU PID (anti-windup: np.clip a [GPU_MIN, GPU_MAX])
             e = SP_GPU_W - pv_gpu
             if abs(e) > DEADBAND:
-                du = KP*(e - e1g) + KI*Ts*e + (KD/max(Ts,1e-9))*(e - 2*e1g + e2g)
+                du = KP_GPU*(e - e1g) + KI_GPU*Ts*e + (KD_GPU/max(Ts,1e-9))*(e - 2*e1g + e2g)
                 u_gpu = float(np.clip(u_gpu + du * GAIN_GPU, GPU_MIN, GPU_MAX))
                 e2g, e1g = e1g, e
             else:
                 e2g = e1g = 0.0
+            # EMC PID (conservative — limited direct authority)
+            e_emc = SP_EMC_W - pv_emc
+            if abs(e_emc) > DEADBAND:
+                du_emc = KP_EMC*(e_emc - e1e) + KI_EMC*Ts*e_emc + (KD_EMC/max(Ts,1e-9))*(e_emc - 2*e1e + e2e)
+                u_emc = float(np.clip(u_emc + du_emc * GAIN_EMC, EMC_MIN, EMC_MAX))
+                e2e, e1e = e1e, e_emc
+            else:
+                e2e = e1e = 0.0
             # CPU: Race-to-Idle (mantiene max freq)
-            # EMC: controlado indirectamente por GPU/CPU load (comportamiento descrito en paper)
         else:
             # BASELINE: sin PID, clocks a máximo
             u_gpu = float(GPU_MAX)
+            u_emc = float(EMC_MAX)
             e1g = e2g = 0.0
+            e1e = e2e = 0.0
 
         t_pid_us = (time.perf_counter() - t_pid_start) * 1e6
 
@@ -327,7 +343,7 @@ def summarize(rows_baseline, rows_pid):
 
         # ── Jitter (Issue #2 — Reviewer 2: "repeated-run latency jitter") ──
         jitter_vals = [r[idx["lat_jitter_ms"]] for r in rows if r[idx["lat_jitter_ms"]] > 0]
-        cv_vals     = [r[idx["lat_cv"]]        for r in rows if r[idx["lat_cv"]]        > 0]
+        cv_vals     = [r[idx["lat_jitter_cv"]]  for r in rows if r[idx["lat_jitter_cv"]] > 0]
         lat_max_all = [r[idx["lat_max_ms"]]    for r in rows if r[idx["lat_max_ms"]]    > 0]
         lat_min_all = [r[idx["lat_min_ms"]]    for r in rows if r[idx["lat_min_ms"]]    > 0]
 

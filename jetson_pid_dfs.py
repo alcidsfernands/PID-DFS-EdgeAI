@@ -527,10 +527,13 @@ class Shared:
         # Effective SP (after latency PID)
         self.sp_gpu_eff = 2.0
 
-        # PID gains (power)
-        self.kp_gpu = 0.6; self.ki_gpu = 0.2; self.kd_gpu = 0.0
-        self.kp_cpu = 0.6; self.ki_cpu = 0.2; self.kd_cpu = 0.0
-        self.kp_emc = 0.6; self.ki_emc = 0.2; self.kd_emc = 0.0
+        # PID gains (power) — tuned per domain (Ts=0.5s)
+        # GPU: dominant domain, higher Kp for fast tracking; Kd=0.05 damps overshoot
+        self.kp_gpu = 1.2;  self.ki_gpu = 0.10; self.kd_gpu = 0.05
+        # CPU: race-to-idle mode; gains nominal but RTI overrides
+        self.kp_cpu = 0.6;  self.ki_cpu = 0.20; self.kd_cpu = 0.0
+        # EMC: conservative — limited direct authority due to CPU/GPU coupling
+        self.kp_emc = 0.3;  self.ki_emc = 0.05; self.kd_emc = 0.02
 
         # Enable per PID
         self.enable_gpu = True
@@ -1410,9 +1413,9 @@ class JetsonPIDApp:
             return e_sp, e_kp, e_ki, e_kd
 
         ttk.Label(pid, text="SP(W)").grid(row=0, column=1)
-        self.e_sp_gpu, self.e_kp_gpu, self.e_ki_gpu, self.e_kd_gpu = add_pid_row(1,"GPU",2.0,0.6,0.2,0.0)
-        self.e_sp_cpu, self.e_kp_cpu, self.e_ki_cpu, self.e_kd_cpu = add_pid_row(2,"CPU",2.0,0.6,0.2,0.0)
-        self.e_sp_emc, self.e_kp_emc, self.e_ki_emc, self.e_kd_emc = add_pid_row(3,"EMC",2.0,0.6,0.2,0.0)
+        self.e_sp_gpu, self.e_kp_gpu, self.e_ki_gpu, self.e_kd_gpu = add_pid_row(1,"GPU",2.0,1.2,0.10,0.05)
+        self.e_sp_cpu, self.e_kp_cpu, self.e_ki_cpu, self.e_kd_cpu = add_pid_row(2,"CPU",2.0,0.6,0.20,0.0)
+        self.e_sp_emc, self.e_kp_emc, self.e_ki_emc, self.e_kd_emc = add_pid_row(3,"EMC",2.0,0.3,0.05,0.02)
 
         # Enable checkbuttons for each PID
         ttk.Checkbutton(pid, text="Enable GPU PID", variable=self.v_enable_gpu, command=self._sync_flags)\
